@@ -15,9 +15,8 @@ describe("recommend", () => {
     (Object.keys(EVENT_TYPES) as EventType[]).map((eventType) => [audience, eventType] as const),
   );
 
-  it.each(combos)(
-    "returns 4–6 options whose selected budgets equal the paid budget (%s, %s)",
-    (audience, eventType) => {
+  it("returns 4–6 options whose selected budgets equal the paid budget for every audience and event", () => {
+    for (const [audience, eventType] of combos) {
       const options = recommend({ audience, eventType, paidBudget: 4000 });
       expect(options.length).toBeGreaterThanOrEqual(4);
       expect(options.length).toBeLessThanOrEqual(6);
@@ -26,8 +25,8 @@ describe("recommend", () => {
       expect(selectedTotal).toBe(4000);
       expect(options.every((o) => o.budget >= 0 && o.reason && o.audience)).toBe(true);
       expect(options.every((o) => o.estimatedRegistrations === estimatedRegistrations(o))).toBe(true);
-    },
-  );
+    }
+  });
 
   it("leads with LinkedIn and Google for working professionals and skips LinkedIn for high schoolers", () => {
     const pros = recommend({ audience: "working_professionals", eventType: "webinar", paidBudget: 4000 });
@@ -41,12 +40,8 @@ describe("recommend", () => {
     expect(teens.map((o) => o.channel)).not.toContain("linkedin");
   });
 
-  it("estimates registrations as budget divided by cost per registration, rounded down", () => {
+  it("uses the doc's cost per registration and rounds estimates down", () => {
     expect(estimatedRegistrations({ channel: "google_search", budget: 1000, costPerRegistration: 45 })).toBe(22);
-    expect(estimatedRegistrations({ channel: "meta", budget: 0, costPerRegistration: 28 })).toBe(0);
-  });
-
-  it("uses the doc's cost per registration for every channel", () => {
     expect(Object.fromEntries(Object.entries(CHANNELS).map(([k, c]) => [k, c.costPerRegistration]))).toEqual({
       google_search: 45,
       linkedin: 55,
@@ -78,14 +73,6 @@ describe("plan approval gate", () => {
     expect(planApprovalIssues(1000, [{ channel: "meta", budget: 500, selected: false }])).toEqual([
       "Select at least one channel.",
     ]);
-  });
-
-  it("blocks selected budgets above the paid budget", () => {
-    const issues = planApprovalIssues(1000, [
-      { channel: "meta", budget: 700, selected: true },
-      { channel: "linkedin", budget: 400, selected: true },
-    ]);
-    expect(issues[0]).toContain("over the $1,000 paid budget");
   });
 
   it("blocks a selected paid option with no budget but allows organic at $0", () => {

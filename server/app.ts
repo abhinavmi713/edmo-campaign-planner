@@ -86,8 +86,13 @@ function errorHandler(error: unknown, _req: Request, res: Response, _next: NextF
     res.status(error.status).json({ error: error.message, issues: error.issues });
     return;
   }
-  if ((error as { type?: string }).type === "entity.parse.failed") {
+  const type = (error as { type?: string }).type;
+  if (type === "entity.parse.failed") {
     res.status(400).json({ error: "Request body must be valid JSON." });
+    return;
+  }
+  if (type === "entity.too.large") {
+    res.status(413).json({ error: "Request body is too large." });
     return;
   }
   console.error(error);

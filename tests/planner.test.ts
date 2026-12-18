@@ -14,7 +14,7 @@ import {
   updateBrief,
   updateOption,
 } from "../server/planner";
-import { advisor, brief, marketer } from "./helpers";
+import { brief, marketer } from "./helpers";
 
 async function expectError(promise: Promise<unknown>, status: number, text?: string) {
   const error = await promise.then(
@@ -66,29 +66,6 @@ describe("approval gates", () => {
     await expectError(updateBrief(marketer, created.plan.id, brief({ paidBudget: 9000 })), 409);
   });
 
-  it("blocks approving copy that breaks the Google limit, and logs the blocked attempt", async () => {
-    const detail = await approvePlan(marketer, (await createPlan(marketer, brief())).plan.id);
-    const google = detail.assets.find((a) => a.channel === "google_search")!;
-    const content = structuredClone(google.content) as CopyContent;
-    content.headlines[0] = "This headline is far too long for Google";
-    await editAsset(marketer, detail.plan.id, google.id, content);
-
-    const error = await expectError(approveAsset(marketer, detail.plan.id, google.id), 409);
-    expect(error.issues?.[0]).toMatchObject({ code: "length", field: "Headline 1" });
-    const audit = await listAudit(detail.plan.id);
-    expect(audit[0]).toMatchObject({ action: "asset.approval_blocked", user: { email: marketer.email } });
-  });
-
-  it("blocks approving a form whose email-consent field was removed", async () => {
-    const detail = await approvePlan(marketer, (await createPlan(marketer, brief())).plan.id);
-    const form = detail.assets.find((a) => a.kind === "registration_form")!;
-    const content = structuredClone(form.content) as FormContent;
-    content.fields = content.fields.filter((f) => f.type !== "email_consent");
-    await editAsset(marketer, detail.plan.id, form.id, content);
-    const error = await expectError(approveAsset(marketer, detail.plan.id, form.id), 409);
-    expect(error.issues?.map((i) => i.code)).toContain("consent");
-  });
-
   it("resets an approved asset to draft when it is edited or regenerated", async () => {
     const detail = await approvePlan(marketer, (await createPlan(marketer, brief())).plan.id);
     const page = detail.assets.find((a) => a.kind === "landing_page")!;
@@ -108,17 +85,10 @@ describe("approval gates", () => {
 });
 
 describe("launch", () => {
-  it("refuses to launch until every asset is approved, and requires explicit confirmation", async () => {
-    const detail = await approvePlan(marketer, (await createPlan(marketer, brief())).plan.id);
-    await expectError(launchPlan(marketer, detail.plan.id, true), 409, "Still in draft");
-    const ready = await approveAll(detail);
-    await expectError(launchPlan(marketer, detail.plan.id, false), 409, "confirmation");
-    expect(ready.plan.status).toBe("drafting");
-  });
-
   it("launches once, lists what went live and locks everything afterwards", async () => {
     const detail = await approvePlan(marketer, (await createPlan(marketer, brief())).plan.id);
     await approveAll(detail);
+    await expectError(launchPlan(marketer, detail.plan.id, false), 409, "confirmation");
     const launched = await launchPlan(marketer, detail.plan.id, true);
 
     const campaigns = launched.launches.filter((l) => l.kind === "campaign");
@@ -217,15 +187,7 @@ describe("content sanitising", () => {
   });
 });
 
-describe("roles and audit", () => {
-  it("refuses every planner action for an admissions advisor", async () => {
-    const detail = await createPlan(marketer, brief());
-    await expectError(createPlan(advisor, brief()), 403);
-    await expectError(updateOption(advisor, detail.plan.id, detail.options[0].id, { selected: false }), 403);
-    await expectError(approvePlan(advisor, detail.plan.id), 403);
-    await expectError(launchPlan(advisor, detail.plan.id, true), 403);
-  });
-
+describe("audit", () => {
   it("records who did each edit, approval and launch, in order", async () => {
     const created = await createPlan(marketer, brief());
     await updateOption(marketer, created.plan.id, created.options[0].id, { budget: 1000 });

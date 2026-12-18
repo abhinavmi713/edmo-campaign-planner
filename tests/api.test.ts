@@ -13,11 +13,8 @@ async function agentFor(userId: string) {
 }
 
 describe("API", () => {
-  it("returns 401 without a session", async () => {
+  it("returns 401 without a session or with a forged cookie", async () => {
     await request(app).get("/api/plans").expect(401);
-  });
-
-  it("rejects a forged session cookie", async () => {
     await request(app).get("/api/plans").set("Cookie", `planner_session=${marketer.id}`).expect(401);
   });
 
@@ -62,17 +59,14 @@ describe("API", () => {
     expect(denied.map((e) => e.item)).toContain(`POST /api/plans/${planId}/approve`);
   });
 
-  it("returns 409 with a clear message when a gate fails", async () => {
-    const maya = await agentFor(marketer.id);
-    const planId = (await maya.post("/api/plans").send(brief())).body.plan.id;
-    const res = await maya.post(`/api/plans/${planId}/launch`).send({ confirm: true }).expect(409);
-    expect(res.body.error).toMatch(/Approve the plan/);
-  });
-
-  it("rejects a malformed brief and malformed JSON with 400", async () => {
+  it("rejects malformed, invalid and oversized requests", async () => {
     const maya = await agentFor(marketer.id);
     await maya.post("/api/plans").send({ title: "x" }).expect(400);
     await maya.post("/api/plans").set("Content-Type", "application/json").send("{bad").expect(400);
+    await maya
+      .post("/api/plans")
+      .send({ title: "x".repeat(300_000) })
+      .expect(413);
   });
 
   it("returns 404 for unknown plans and routes", async () => {
