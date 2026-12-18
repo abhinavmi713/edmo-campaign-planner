@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --font-serif: "Fraunces Variable", ui-serif, Georgia, serif;
+
+  --color-brand-50: #eef6f2;
+  --color-brand-100: #dcede5;
+  --color-brand-200: #b9d9cb;
+  --color-brand-300: #8fc0aa;
+  --color-brand-400: #5fa287;
+  --color-brand-500: #3a8a6e;
+  --color-brand-600: #2a7259;
+  --color-brand-700: #1f5c48;
+  --color-brand-800: #1b4a40;
+  --color-brand-900: #10352e;
+  --color-brand-950: #0a241f;
+
+  --color-slate-50: #f6f5ef;
+  --color-slate-100: #eeede5;
+  --color-slate-200: #e1e2d8;
+  --color-slate-300: #cbcdc2;
+  --color-slate-400: #9da39b;
+  --color-slate-500: #6c756f;
+  --color-slate-600: #525b56;
+  --color-slate-700: #3c4541;
+  --color-slate-800: #26302c;
+  --color-slate-900: #14231f;
+
+  --color-sand-50: #fbf6ea;
+  --color-sand-100: #f5e9cc;
+  --color-sand-500: #c4923c;
+  --color-sand-700: #8a6220;
+
+  --animate-fade-in: fade-in 180ms ease-out;
+  --animate-slide-up: slide-up 220ms ease-out;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+body {
+  background: var(--color-slate-50);
+  color: var(--color-slate-900);
+  font-feature-settings: "cv11", "ss01";
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background: var(--color-brand-100);
+}
