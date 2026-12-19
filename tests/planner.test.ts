@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CopyContent, FormContent, PlanDetail } from "@shared/domain";
+import { todayInEventZone } from "@shared/format";
 import { listAudit } from "../server/audit";
 import { AppError } from "../server/errors";
 import {
@@ -34,8 +35,10 @@ async function approveAll(detail: PlanDetail) {
 }
 
 describe("brief validation", () => {
-  it("rejects a past date, a budget under $100 and zero goal on the server", async () => {
+  it("rejects a past date or time, a budget under $100 and zero goal on the server", async () => {
     await expectError(createPlan(marketer, brief({ eventDate: "2020-01-01" })), 400, "past");
+    const earlierToday = brief({ eventDate: todayInEventZone(), eventTime: "00:00" });
+    await expectError(createPlan(marketer, earlierToday), 400, "already passed");
     await expectError(createPlan(marketer, brief({ paidBudget: -5 })), 400, "at least $100");
     await expectError(createPlan(marketer, brief({ paidBudget: 0 })), 400, "at least $100");
     await expectError(createPlan(marketer, brief({ registrationGoal: 0 })), 400);

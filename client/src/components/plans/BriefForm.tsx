@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { AUDIENCES, EVENT_TYPES, PROGRAM_SUGGESTIONS, type Audience, type Brief, type EventType } from "@shared/domain";
-import { todayInEventZone } from "@shared/format";
+import { isPastInEventZone, todayInEventZone } from "@shared/format";
 import { Button, FieldError, Label, inputClass } from "../ui";
 
 type FormState = Omit<Brief, "registrationGoal" | "paidBudget"> & { registrationGoal: string; paidBudget: string };
@@ -19,6 +19,9 @@ function validate(form: FormState): Errors {
   if (!form.eventDate) errors.eventDate = "Pick a date.";
   else if (form.eventDate < today()) errors.eventDate = "The date can't be in the past.";
   if (!form.eventTime) errors.eventTime = "Pick a time.";
+  else if (form.eventDate === today() && isPastInEventZone(form.eventDate, form.eventTime)) {
+    errors.eventTime = "That time has already passed today (Eastern Time).";
+  }
   const goal = Number(form.registrationGoal);
   if (!Number.isInteger(goal) || goal < 1) errors.registrationGoal = "Enter a whole number of at least 1.";
   const budget = Number(form.paidBudget);

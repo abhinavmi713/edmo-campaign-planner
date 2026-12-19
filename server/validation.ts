@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { AUDIENCES, EVENT_TYPES, FORM_FIELD_TYPES, type Audience, type EventType } from "@shared/domain";
-import { todayInEventZone } from "@shared/format";
+import { isPastInEventZone, todayInEventZone } from "@shared/format";
 import { badRequest } from "./errors";
 
 const eventTypes = Object.keys(EVENT_TYPES) as [EventType, ...EventType[]];
@@ -14,20 +14,29 @@ function isRealDate(value: string) {
 
 const MIN_PAID_BUDGET = 100;
 
-export const briefSchema = z.object({
-  title: z.string().trim().min(3, "Title needs at least 3 characters").max(120),
-  eventType: z.enum(eventTypes),
-  program: z.string().trim().min(2, "Program is required").max(80),
-  eventDate: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Use a valid date")
-    .refine(isRealDate, "Use a valid date")
-    .refine((d) => d >= todayInEventZone(), "The event date can't be in the past"),
-  eventTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use a valid time"),
-  audience: z.enum(audiences),
-  registrationGoal: z.number().int().min(1, "Goal must be at least 1").max(100_000),
-  paidBudget: z.number().int().min(MIN_PAID_BUDGET, `Paid budget must be at least $${MIN_PAID_BUDGET}`).max(1_000_000),
-});
+export const briefSchema = z
+  .object({
+    title: z.string().trim().min(3, "Title needs at least 3 characters").max(120),
+    eventType: z.enum(eventTypes),
+    program: z.string().trim().min(2, "Program is required").max(80),
+    eventDate: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "Use a valid date")
+      .refine(isRealDate, "Use a valid date")
+      .refine((d) => d >= todayInEventZone(), "The event date can't be in the past"),
+    eventTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use a valid time"),
+    audience: z.enum(audiences),
+    registrationGoal: z.number().int().min(1, "Goal must be at least 1").max(100_000),
+    paidBudget: z
+      .number()
+      .int()
+      .min(MIN_PAID_BUDGET, `Paid budget must be at least $${MIN_PAID_BUDGET}`)
+      .max(1_000_000),
+  })
+  .refine((b) => !isPastInEventZone(b.eventDate, b.eventTime), {
+    message: "The event time has already passed",
+    path: ["eventTime"],
+  });
 
 export const optionUpdateSchema = z
   .object({

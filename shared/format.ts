@@ -12,6 +12,18 @@ export function todayInEventZone(now = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: EVENT_TIME_ZONE }).format(now);
 }
 
+export function isPastInEventZone(date: string, time: string, now = new Date()): boolean {
+  const today = todayInEventZone(now);
+  if (date !== today) return date < today;
+  const clock = new Intl.DateTimeFormat("en-GB", {
+    timeZone: EVENT_TIME_ZONE,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(now);
+  return time <= clock;
+}
+
 export function shortDate(date: string): string {
   const { m, d } = parts(date);
   return `${MONTHS[m - 1]} ${d}`;

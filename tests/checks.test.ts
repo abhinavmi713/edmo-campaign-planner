@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { checkAsset, checkForm, findPromise } from "@shared/checks";
 import { AD_COPY_SPECS, CHANNELS, LANDING_PAGE_SPEC, type Channel, type FormContent } from "@shared/domain";
-import { todayInEventZone } from "@shared/format";
+import { isPastInEventZone, todayInEventZone } from "@shared/format";
 import { TemplateGenerator, templateForm } from "../server/generation/template";
 import { brief } from "./helpers";
 
@@ -15,6 +15,15 @@ describe("event dates", () => {
   it("uses the Eastern date, so a US evening is still today", () => {
     expect(todayInEventZone(new Date("2026-12-18T03:30:00Z"))).toBe("2026-12-17");
     expect(todayInEventZone(new Date("2026-12-18T06:00:00Z"))).toBe("2026-12-18");
+  });
+
+  it("treats a time earlier today in Eastern time as past", () => {
+    const now = new Date("2026-12-18T19:18:00Z");
+    expect(isPastInEventZone("2026-12-18", "10:00", now)).toBe(true);
+    expect(isPastInEventZone("2026-12-18", "14:18", now)).toBe(true);
+    expect(isPastInEventZone("2026-12-18", "18:00", now)).toBe(false);
+    expect(isPastInEventZone("2026-12-17", "23:00", now)).toBe(true);
+    expect(isPastInEventZone("2026-12-19", "09:00", now)).toBe(false);
   });
 });
 
